@@ -1,0 +1,60 @@
+name: Build & Publish H8 Link Release
+
+on:
+  push:
+    branches: [ "main" ]
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Run DSP & Protocol Unit Tests + Build Debug APK
+        working-directory: H8LinkApp
+        run: gradle testDebugUnitTest assembleDebug --console=plain
+
+      - name: Stage Release Artifacts & SHA256SUMS
+        run: |
+          mkdir -p release_dist
+          TAG_NAME="${GITHUB_REF_NAME:-dev}"
+          cp H8LinkApp/app/build/outputs/apk/debug/app-debug.apk "release_dist/H8Link-${TAG_NAME}.apk"
+          if [ -d firmware ]; then
+            cp firmware/*.fw release_dist/ 2>/dev/null || true
+          fi
+          (cd release_dist && sha256sum * > SHA256SUMS.txt)
+          cat release_dist/SHA256SUMS.txt
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: H8Link-${{ github.ref_name }}
+          path: release_dist/
+
+      - name: Publish GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release_dist/*.apk
+            release_dist/*.fw
+            release_dist/SHA256SUMS.txt

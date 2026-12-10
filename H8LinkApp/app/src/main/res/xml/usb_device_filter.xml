@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- JieLi BR23 / AC695N USB Bootloader (VID 0x4C4A = 19530, PID 0x2342 = 9026) -->
+    <usb-device vendor-id="19530" product-id="9026" />
+    <!-- Generic JieLi USB Mass Storage Bootloader fallback (VID 0x4C4A) -->
+    <usb-device vendor-id="19530" />
+</resources>

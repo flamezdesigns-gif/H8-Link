@@ -1,0 +1,20 @@
+# Android / Gradle build outputs
+H8LinkApp/.gradle/
+H8LinkApp/build/
+H8LinkApp/app/build/
+H8LinkApp/.idea/
+H8LinkApp/local.properties
+*.iml
+*.keystore
+*.jks
+
+# Large raw archives & loose root firmware builds (release copies live in firmware/)
+H8gen4/
+H8gen4.zip
+/TID-H8-4rd-Gen-1.0.12-*.fw
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+*.tmp
+*.log

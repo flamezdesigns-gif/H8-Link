@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Antenna -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M41,22 L45,22 L45,42 L41,42 Z" />
+    <!-- Radio wave arcs -->
+    <path
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M53,24 C60,24 66,30 66,37" />
+    <path
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:pathData="M53,30 C57,30 60,33 60,37" />
+    <!-- Radio body -->
+    <path
+        android:fillColor="#1E2A38"
+        android:strokeColor="#FFB300"
+        android:strokeWidth="2.5"
+        android:pathData="M36,40 L72,40 C75,40 77,42 77,45 L77,80 C77,83 75,85 72,85 L36,85 C33,85 31,83 31,80 L31,45 C31,42 33,40 36,40 Z" />
+    <!-- LCD Screen -->
+    <path
+        android:fillColor="#0B1922"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.5"
+        android:pathData="M38,47 L70,47 L70,61 L38,61 Z" />
+    <!-- Frequency bars on LCD -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M42,52 L66,52 L66,54.5 L42,54.5 Z" />
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M42,56.5 L58,56.5 L58,58.5 L42,58.5 Z" />
+    <!-- Speaker grill dots -->
+    <path
+        android:fillColor="#8AA0B8"
+        android:pathData="M40,67 L68,67 L68,69.5 L40,69.5 Z M40,73 L68,73 L68,75.5 L40,75.5 Z M45,79 L63,79 L63,81.5 L45,81.5 Z" />
+</vector>
