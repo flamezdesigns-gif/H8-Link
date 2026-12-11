@@ -20,6 +20,15 @@ android {
         }
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val envKs = System.getenv("H8_DEBUG_KEYSTORE")
+            if (!envKs.isNullOrBlank() && file(envKs).exists()) {
+                storeFile = file(envKs)
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

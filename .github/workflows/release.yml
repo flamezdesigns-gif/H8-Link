@@ -33,9 +33,10 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-            ls -la "$HOME/.android/debug.keystore"
+            KS_PATH="${{ runner.temp }}/h8_debug.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS_PATH"
+            echo "H8_DEBUG_KEYSTORE=$KS_PATH" >> "$GITHUB_ENV"
+            keytool -list -v -keystore "$KS_PATH" -storepass android | grep -E "Alias|SHA256:"
           fi
 
       - name: Run DSP & Protocol Unit Tests + Build Debug APK
