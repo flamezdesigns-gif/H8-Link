@@ -12,8 +12,8 @@ android {
         applicationId = "com.tidradio.h8link"
         minSdk = 26
         targetSdk = 35
-        versionCode = 34
-        versionName = "3.4.0"
+        versionCode = 35
+        versionName = "3.4.1"
 
         vectorDrawables {
             useSupportLibrary = true

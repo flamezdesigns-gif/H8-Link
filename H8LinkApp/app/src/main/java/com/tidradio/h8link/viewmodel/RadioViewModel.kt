@@ -741,13 +741,16 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         } else {
+            val others = usbMgr.deviceList.values.joinToString(", ") { d ->
+                String.format(Locale.US, "%04X:%04X (%s)", d.vendorId, d.productId, d.productName ?: "USB")
+            }
             _usbFlasherState.update {
                 it.copy(
                     usbConnected = false,
                     usbPermissionGranted = false,
-                    usbDeviceLabel = "No BR23 USB bootloader detected",
+                    usbDeviceLabel = if (others.isNotBlank()) "Other USB seen: $others" else "No BR23 USB bootloader detected",
                     chipProbeSummary = "",
-                    statusText = if (it.isBusy) it.statusText else "Hold PTT while powering on TD-H8, then plug USB-C cable into Pixel."
+                    statusText = if (it.isBusy) it.statusText else "Hold PTT while powering on TD-H8, then plug into Pixel via a USB-C OTG adapter/hub + USB-A→C cable (direct C-to-C cables won't enumerate because TD-H8 omits 5.1 kΩ CC resistors)."
                 )
             }
         }
@@ -1862,6 +1865,8 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             off += chunk
             onProgress?.invoke(off.toFloat() / data.size.toFloat())
         }
+        // Proven on live TD-H8 Gen 4 hardware: _norflash_write @ 0x04C56A flushes its 4KB SPI1 sector asynchronously (~150-250ms)
+        delay(250L)
         return true
     }
 
@@ -2616,9 +2621,12 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             return Triple(SubAudio(), "", "")
         }
         // Firmware v3.4+: Single-shot on-radio HUNT_FINGERPRINT (0x0C) — 1 BLE packet instead of 10!
+        // Tune via 0x02 SET_FREQ first (updates active_freq + VFO A/B + true AM regs) so the main loop
+        // never pulls the PLL back during the 320 ms hardware CTCSS/DCS/DTMF integration window!
         if (_liveState.value.v3ProtoVer >= 0x34) {
+            fastTuneRamOverBle(freqHz, mod)
             val payload = java.nio.ByteBuffer.allocate(5).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                .putInt((freqHz / 10L).toInt())
+                .putInt(0) // 0 = stay locked on current VFO frequency
                 .put((if (mod == Modulation.AM) 1 else 0).toByte())
                 .array()
             val pkt = sendV3Command(H8V3Protocol.CMD_HUNT_FINGERPRINT, payload, timeoutMs = 1200L)
@@ -3526,7 +3534,21 @@ class RadioViewModel(application: Application) : AndroidViewModel(application) {
             val payload = java.nio.ByteBuffer.allocate(6).order(java.nio.ByteOrder.LITTLE_ENDIAN)
                 .putInt(f10).put(modCode.toByte()).put(2.toByte()).array()
             val reply = sendV3Command(H8V3Protocol.CMD_SET_FREQ, payload, timeoutMs = timeoutMs)
-            return reply != null && (reply[2].toInt() and 0xFF) == (H8V3Protocol.CMD_SET_FREQ or 0x80)
+            val ok = reply != null && (reply[2].toInt() and 0xFF) == (H8V3Protocol.CMD_SET_FREQ or 0x80)
+            if (ok) {
+                if (modulation == Modulation.AM) {
+                    // Proven via live hardware deep-dive: stock 0x056C36 takes its FM-only branch on BLE retune.
+                    // Explicitly engage true BK4819 AM demod + Patch I anti-overload AGC (REG_13=0x037B) over 0x05!
+                    bk4819WriteRegV3(0x13, 0x037B) // Patch I anti-overload AM AGC
+                    bk4819WriteRegV3(0x4A, 0x5448) // Stock AM RX filter
+                    bk4819WriteRegV3(0x43, 0x0028) // Stock AM bandwidth
+                    bk4819WriteRegV3(0x47, 0x6740) // True BK4819 AM demodulator (AF_SEL=7)
+                    _liveState.update { it.copy(sdrAfMode = 2) }
+                } else if (_liveState.value.sdrAfMode == 2) {
+                    _liveState.update { it.copy(sdrAfMode = 1) }
+                }
+            }
+            return ok
         }
         val f10 = (freqHz / 10L).coerceIn(1_800_000L, 99_900_000L)
         val modFlag = if (modulation == Modulation.AM) 1 else 0
