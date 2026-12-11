@@ -29,13 +29,14 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Restore consistent Android signing keystore
-        if: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 != '' }}
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
-          mkdir -p "$HOME/.android"
-          printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          ls -la "$HOME/.android/debug.keystore"
+          if [ -n "$KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            ls -la "$HOME/.android/debug.keystore"
+          fi
 
       - name: Run DSP & Protocol Unit Tests + Build Debug APK
         working-directory: H8LinkApp
